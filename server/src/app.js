@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createApiRouter } from './routes/index.js';
 import { ApiError, errorHandler, notFound } from './middleware/errorHandler.js';
-import { loadSeedStore } from './data/seedStore.js';
+import { createDataProvider } from './providers/index.js';
 import { createZoneService } from './services/zoneService.js';
 import { createZonesController } from './controllers/zonesController.js';
 import { createMetaController } from './controllers/metaController.js';
@@ -15,15 +15,19 @@ import { config } from './config.js';
  * Application factory: builds a fully configured Express app without starting it.
  *
  * Layers are wired here, from the bottom up (MVC-style separation):
- *   data store  ->  services (business rules)  ->  controllers (HTTP)  ->  routes
- * Passing the store in makes the app easy to test with any dataset.
+ *   data provider  ->  services (business rules)  ->  controllers (HTTP)  ->  routes
+ * The provider is injected (dependency injection), so tests can pass any dataset and
+ * production picks one with DATA_PROVIDER.
  *
  * In production the same app also serves the built React client, so the whole
  * product is one Render web service on one URL (no CORS, one deploy).
  *
- * @param {{ store?: object, clientDir?: string }} [options]
+ * @param {{ provider?: object, clientDir?: string }} [options]
  */
-export function createApp({ store = loadSeedStore(), clientDir = config.clientDist } = {}) {
+export function createApp({
+  provider = createDataProvider({ name: config.dataProvider }),
+  clientDir = config.clientDist,
+} = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -45,10 +49,10 @@ export function createApp({ store = loadSeedStore(), clientDir = config.clientDi
     }),
   );
 
-  const zoneService = createZoneService(store);
+  const zoneService = createZoneService(provider);
   const controllers = {
-    zones: createZonesController(zoneService),
-    meta: createMetaController(store),
+    zones: createZonesController(zoneService, provider),
+    meta: createMetaController(provider),
   };
 
   app.use('/api', createApiRouter(controllers));

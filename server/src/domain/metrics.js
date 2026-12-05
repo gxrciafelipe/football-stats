@@ -2,8 +2,8 @@
  * Metric aggregators, created through a Factory (design pattern #1).
  *
  * Every metric answers one question: "does this event count?". Passes count only
- * completed passes, shots count every attempt, and later metrics (tackles, touches)
- * will add their own rule. Keeping each rule in its own class, created by the factory
+ * completed passes, shots count every attempt, tackles count only tackles that won the
+ * ball, and touches count every on-ball action. Keeping each rule in its own class, created by the factory
  * from a registry, means adding a metric = one new class + one registry line, with no
  * if/else chains in the services that use them.
  */
@@ -50,10 +50,34 @@ export class ShotAggregator extends MetricAggregator {
   }
 }
 
+/** Tackles that won the ball: a lost tackle does not show who controls a zone. */
+export class TackleAggregator extends MetricAggregator {
+  constructor() {
+    super({ id: 'tackles', label: 'Tackles won', unit: 'tackles' });
+  }
+
+  counts(event) {
+    return event.type === 'tackle' && event.success === 1;
+  }
+}
+
+/** Every on-ball action (passes, shots, tackles and other touches): overall involvement. */
+export class TouchAggregator extends MetricAggregator {
+  constructor() {
+    super({ id: 'touches', label: 'Touches', unit: 'touches' });
+  }
+
+  counts() {
+    return true;
+  }
+}
+
 /** Registry of available metrics, in the order the UI lists them. */
 const registry = new Map([
   ['passes', PassAggregator],
   ['shots', ShotAggregator],
+  ['tackles', TackleAggregator],
+  ['touches', TouchAggregator],
 ]);
 
 export const MetricAggregatorFactory = {
