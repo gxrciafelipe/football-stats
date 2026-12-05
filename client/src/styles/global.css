@@ -319,7 +319,8 @@ a {
 
 .ranking__row {
   display: grid;
-  grid-template-columns: 24px 32px minmax(0, 1fr) minmax(60px, 160px) auto;
+  /* Fixed bar and count columns, so the bars of every row start and end in line */
+  grid-template-columns: 24px 32px minmax(0, 1fr) minmax(60px, 160px) 104px;
   align-items: center;
   gap: 12px;
   padding: 8px 0;
