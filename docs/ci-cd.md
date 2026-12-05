@@ -15,8 +15,7 @@ sequenceDiagram
   CI-->>GH: Lint, test and build ✔ / End-to-end tests ✔
   Dev->>GH: review, merge PR (branch protection requires both checks)
   Dev->>GH: release PR develop → main, merge
-  GH->>CI: CI on the merged main commit
-  CI-->>R: checks passed on main
+  GH->>R: push to main
   R->>R: npm ci --include=dev && npm run build, npm start
   R->>R: wait for /api/health, then switch traffic
   GH->>CI: Deploy check workflow (push to main)
@@ -53,14 +52,14 @@ Both jobs use the Node version in `.nvmrc`, cache npm downloads, and cancel an o
 
 `render.yaml` is a Render Blueprint: infrastructure as code for one free Node web service.
 
-| Setting                    | Value                                   | Why                                                                                                           |
-| -------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `branch`                   | `main`                                  | Only reviewed, released code is deployed                                                                      |
-| `buildCommand`             | `npm ci --include=dev && npm run build` | Reproducible install; Vite is a dev dependency                                                                |
-| `startCommand`             | `npm start`                             | Express serves the API and the built client                                                                   |
-| `healthCheckPath`          | `/api/health`                           | Render switches traffic only when the new version is healthy, and keeps the old one if it answers 503         |
-| `autoDeployTrigger`        | `checksPass`                            | Render waits for the GitHub checks on the `main` commit before deploying, so a red CI run never reaches users |
-| `NODE_VERSION`, `NODE_ENV` | `22`, `production`                      | Same Node major as CI and development                                                                         |
+| Setting                    | Value                                   | Why                                                                                                                                                                                                                                                                      |
+| -------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `branch`                   | `main`                                  | Only reviewed, released code is deployed                                                                                                                                                                                                                                 |
+| `buildCommand`             | `npm ci --include=dev && npm run build` | Reproducible install; Vite is a dev dependency                                                                                                                                                                                                                           |
+| `startCommand`             | `npm start`                             | Express serves the API and the built client                                                                                                                                                                                                                              |
+| `healthCheckPath`          | `/api/health`                           | Render switches traffic only when the new version is healthy, and keeps the old one if it answers 503                                                                                                                                                                    |
+| `autoDeployTrigger`        | `commit`                                | Every commit on `main` deploys. The ruleset already lets only pull requests with passing CI reach `main`. (`checksPass` was tried first: Render then waits for the Deploy check workflow, which waits for Render, so nothing deploys; see bug 14 in the debugging guide) |
+| `NODE_VERSION`, `NODE_ENV` | `22`, `production`                      | Same Node major as CI and development                                                                                                                                                                                                                                    |
 
 No secrets are needed: the repository is public, Render reads it through its GitHub app, and the workflows only call the public site.
 
@@ -70,13 +69,14 @@ Settings → Branches → rules for `main` and `develop`:
 
 - Require a pull request before merging.
 - Require status checks to pass: **Lint, test and build** and **End-to-end tests**.
+- Direct pushes are blocked, so `develop` catches up with `main` through a pull request too.
 - The default branch is `develop`, so new pull requests target it automatically; release pull requests target `main`.
 
 ## How the automation improves the workflow
 
 - **Every change gets the same checks.** Nobody has to remember to run lint, tests or a build; a pull request cannot merge until a clean machine has done it.
 - **Bugs are caught at the cheapest level.** Unit tests point at the broken function, integration tests at the broken endpoint, end-to-end tests at the broken user flow. The `npm audit` step catches vulnerable dependencies as soon as they are published.
-- **`main` is always deployable.** Because Render deploys only after CI passes on `main`, a release is just a merged pull request, with no manual steps that could be forgotten or done differently each time.
+- **`main` is always deployable.** Only pull requests whose CI passed can reach `main`, and Render deploys every commit there, so a release is just a merged pull request, with no manual steps that could be forgotten or done differently each time.
 - **Deploys are verified, not assumed.** The deploy check confirms that the exact commit is live and working, and the scheduled smoke test notices if the site breaks later.
 - **Failures are easy to investigate.** Coverage reports, Playwright traces and screenshots are attached to the failed run, and the logs carry request ids ([debugging guide](debugging.md)).
 
