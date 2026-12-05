@@ -115,4 +115,38 @@ describe('zoneService.getZoneLeaders', () => {
     expect(result.metric).toEqual({ id: 'shots', label: 'Shots', unit: 'shots' });
     expect(result).toMatchObject({ source: 'seed', demo: true });
   });
+
+  it('applies team, position and round filters', () => {
+    const store = createFakeStore([
+      event('p1', 'pass', 10, 10, 1, 1),
+      event('p2', 'pass', 10, 10, 1, 1),
+      event('p2', 'pass', 10, 10, 1, 2),
+      event('p3', 'pass', 10, 10, 1, 2),
+      event('p3', 'pass', 10, 10, 1, 2),
+    ]);
+    const service = createZoneService(store);
+    const leaderWith = (filters) =>
+      service.getZoneLeaders({ metric: 'passes', cols: 1, rows: 1, filters }).zones[0];
+
+    expect(leaderWith({}).leader.name).toBe('Alan Costa'); // 2 passes, wins the tie on name
+    expect(leaderWith({ teamId: 'red' })).toMatchObject({ total: 1, leader: { playerId: 'p1' } });
+    expect(leaderWith({ position: 'DEF' }).leader.playerId).toBe('p3');
+    expect(leaderWith({ fromRound: 1, toRound: 1 })).toMatchObject({ total: 2 });
+    expect(leaderWith({ teamId: 'blue', fromRound: 2 })).toMatchObject({
+      total: 3,
+      leader: { playerId: 'p3', count: 2 },
+    });
+    expect(leaderWith({ teamId: 'red', fromRound: 2 })).toMatchObject({ total: 0, leader: null });
+  });
+
+  it('echoes the filters it applied', () => {
+    const store = createFakeStore([]);
+    const result = createZoneService(store).getZoneLeaders({
+      metric: 'passes',
+      cols: 1,
+      rows: 1,
+      filters: { teamId: 'red', position: undefined },
+    });
+    expect(result.filters).toEqual({ teamId: 'red', position: undefined });
+  });
 });

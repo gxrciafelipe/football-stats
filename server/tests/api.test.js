@@ -73,6 +73,86 @@ describe('GET /api/zones', () => {
   });
 });
 
+describe('GET /api/zones with filters', () => {
+  const totalOf = (body) => body.zones.reduce((sum, zone) => sum + zone.total, 0);
+
+  it.each(['tackles', 'touches'])('supports the %s metric', async (metric) => {
+    const res = await api().get(`/api/zones?metric=${metric}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.metric.id).toBe(metric);
+    expect(totalOf(res.body)).toBeGreaterThan(0);
+  });
+
+  it('counts more touches than completed passes (touches include every action)', async () => {
+    const passes = await api().get('/api/zones?metric=passes');
+    const touches = await api().get('/api/zones?metric=touches');
+    expect(totalOf(touches.body)).toBeGreaterThan(totalOf(passes.body));
+  });
+
+  it('filters by team: every leader plays for that club', async () => {
+    const res = await api().get('/api/zones?metric=passes&team=flamengo');
+
+    expect(res.status).toBe(200);
+    expect(res.body.filters.teamId).toBe('flamengo');
+    const leaders = res.body.zones.filter((zone) => zone.leader).map((zone) => zone.leader);
+    expect(leaders.length).toBeGreaterThan(0);
+    expect(leaders.every((leader) => leader.team.id === 'flamengo')).toBe(true);
+  });
+
+  it('filters by position and combines it with the team filter', async () => {
+    const res = await api().get('/api/zones?metric=touches&team=palmeiras&position=DEF');
+
+    const leaders = res.body.zones.filter((zone) => zone.leader).map((zone) => zone.leader);
+    expect(leaders.every((l) => l.position === 'DEF' && l.team.id === 'palmeiras')).toBe(true);
+  });
+
+  it('filters by round range: fewer rounds, fewer actions', async () => {
+    const all = await api().get('/api/zones?metric=passes');
+    const early = await api().get('/api/zones?metric=passes&fromRound=1&toRound=2');
+    const late = await api().get('/api/zones?metric=passes&fromRound=3&toRound=5');
+
+    expect(early.status).toBe(200);
+    expect(totalOf(early.body) + totalOf(late.body)).toBe(totalOf(all.body));
+    expect(totalOf(early.body)).toBeLessThan(totalOf(all.body));
+  });
+
+  it('treats empty filter values as "no filter"', async () => {
+    const res = await api().get('/api/zones?metric=passes&team=&position=&fromRound=&toRound=');
+    expect(res.status).toBe(200);
+  });
+
+  it('rejects an unknown team with 400 INVALID_FILTER', async () => {
+    const res = await api().get('/api/zones?metric=passes&team=real-madrid');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toEqual({
+      code: 'INVALID_FILTER',
+      message: 'Unknown team "real-madrid".',
+    });
+  });
+
+  it('rejects an unknown position with 400 INVALID_FILTER', async () => {
+    const res = await api().get('/api/zones?metric=passes&position=WINGER');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_FILTER');
+  });
+
+  it.each([
+    ['fromRound=0', 'fromRound'],
+    ['toRound=6', 'toRound'],
+    ['fromRound=two', 'fromRound'],
+    ['fromRound=4&toRound=2', 'fromRound'],
+  ])('rejects an invalid round range (%s)', async (param, field) => {
+    const res = await api().get(`/api/zones?metric=passes&${param}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_QUERY');
+    expect(res.body.error.details[0].field).toBe(field);
+  });
+});
+
 describe('reference data endpoints', () => {
   it('GET /api/metrics lists all four metrics', async () => {
     const res = await api().get('/api/metrics');
@@ -81,12 +161,19 @@ describe('reference data endpoints', () => {
     expect(res.body.metrics.map((m) => m.id)).toEqual(['passes', 'shots', 'tackles', 'touches']);
   });
 
-  it.each(['tackles', 'touches'])('GET /api/zones supports the %s metric', async (metric) => {
-    const res = await api().get(`/api/zones?metric=${metric}`);
+  it('GET /api/filters lists clubs A-Z, positions and the round range', async () => {
+    const res = await api().get('/api/filters');
 
     expect(res.status).toBe(200);
-    expect(res.body.metric.id).toBe(metric);
-    expect(res.body.zones.some((zone) => zone.leader)).toBe(true);
+    expect(res.body.teams).toHaveLength(20);
+    expect(res.body.teams[0]).toEqual({
+      id: 'athletico-pr',
+      name: 'Athletico Paranaense',
+      shortName: 'Athletico-PR',
+      code: 'CAP',
+    });
+    expect(res.body.positions).toEqual(['GK', 'DEF', 'MID', 'FWD']);
+    expect(res.body.rounds).toEqual({ min: 1, max: 5 });
   });
 
   it('GET /api/teams lists the 20 clubs', async () => {

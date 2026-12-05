@@ -2,9 +2,9 @@ import { gridZones, zoneOf } from '../domain/zones.js';
 import { MetricAggregatorFactory } from '../domain/metrics.js';
 
 /**
- * Business logic for zone leaders. Knows nothing about HTTP or about where data comes
- * from: it takes plain arguments, asks a DataProvider for events and returns plain
- * objects, so it can be unit-tested with a tiny fake provider.
+ * Business logic for zones. Knows nothing about HTTP or about where data comes from:
+ * it takes plain arguments, asks a DataProvider for events and returns plain objects,
+ * so it can be unit-tested with a tiny fake provider.
  *
  * @param {import('../providers/DataProvider.js').DataProvider} provider
  */
@@ -15,54 +15,67 @@ export function createZoneService(provider) {
     return { id, name, shortName, code, primary, secondary };
   }
 
+  /** Player fields shown in a zone, plus how many counted events they have there. */
+  function playerSummary(playerId, count) {
+    const player = provider.getPlayer(playerId);
+    return {
+      playerId,
+      name: player.name,
+      position: player.position,
+      count,
+      team: teamSummary(player.teamId),
+    };
+  }
+
   /**
-   * For each zone of a cols × rows grid, finds the player with the most counted events.
-   * Ties go to the player whose name comes first alphabetically, so results are stable.
+   * One pass over the (filtered) events: for every zone, how many counted events each
+   * player has. countsByZone[zoneId] is a Map of playerId -> count.
    */
-  function getZoneLeaders({ metric, cols, rows }) {
+  function countByZone({ metric, cols, rows, filters }) {
     const aggregator = MetricAggregatorFactory.create(metric);
-    // countsByZone[zoneId] = Map(playerId -> count)
     const countsByZone = Array.from({ length: cols * rows }, () => new Map());
 
-    for (const event of provider.getEvents()) {
+    for (const event of provider.getEvents(filters)) {
       if (!aggregator.counts(event)) continue;
       const { zoneId } = zoneOf(event.x, event.y, cols, rows);
       const counts = countsByZone[zoneId];
       counts.set(event.playerId, (counts.get(event.playerId) ?? 0) + 1);
     }
+    return { aggregator, countsByZone };
+  }
 
-    const zones = gridZones(cols, rows).map((zone) => {
-      let leader = null;
-      let total = 0;
+  /**
+   * Players of one zone, best first. Ties go to the player whose name comes first
+   * alphabetically, so the order is stable between requests.
+   */
+  function rank(counts) {
+    return [...counts]
+      .map(([playerId, count]) => ({ playerId, count, name: provider.getPlayer(playerId).name }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }
 
-      for (const [playerId, count] of countsByZone[zone.zoneId]) {
-        total += count;
-        const player = provider.getPlayer(playerId);
-        const beatsLeader =
-          !leader ||
-          count > leader.count ||
-          (count === leader.count && player.name.localeCompare(leader.name) < 0);
-        if (beatsLeader) {
-          leader = {
-            playerId,
-            name: player.name,
-            position: player.position,
-            count,
-            team: player.teamId,
-          };
-        }
-      }
-
-      if (leader) leader.team = teamSummary(leader.team);
-      return { ...zone, total, leader };
-    });
-
+  /** Fields every zones response shares. */
+  function envelope(aggregator, { cols, rows, filters }) {
     return {
       metric: aggregator.describe(),
       grid: { cols, rows },
+      filters: { ...filters },
       ...provider.describe(),
-      zones,
     };
+  }
+
+  /** For each zone of a cols × rows grid: the leading player and the zone's total. */
+  function getZoneLeaders({ metric, cols, rows, filters = {} }) {
+    const { aggregator, countsByZone } = countByZone({ metric, cols, rows, filters });
+
+    const zones = gridZones(cols, rows).map((zone) => {
+      const counts = countsByZone[zone.zoneId];
+      const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
+      const [best] = rank(counts);
+      return { ...zone, total, leader: best ? playerSummary(best.playerId, best.count) : null };
+    });
+
+    return { ...envelope(aggregator, { cols, rows, filters }), zones };
   }
 
   return { getZoneLeaders };
