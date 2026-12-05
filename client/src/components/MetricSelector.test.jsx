@@ -8,7 +8,7 @@ describe('MetricSelector', () => {
   it('lists every metric and marks the selected one', () => {
     render(<MetricSelector metrics={DEFAULT_METRICS} value="passes" onChange={() => {}} />);
 
-    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
     expect(screen.getByRole('radio', { name: 'Completed passes' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Shots' })).not.toBeChecked();
   });

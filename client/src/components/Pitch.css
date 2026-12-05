@@ -72,6 +72,9 @@
 
 .zone__name {
   max-width: 100%;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -83,7 +86,7 @@
 .zone__count {
   font-size: clamp(0.55rem, 1.2vw, 0.8rem);
   font-variant-numeric: tabular-nums;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.6);
   padding: 0 6px;
   border-radius: 999px;
 }
@@ -132,4 +135,43 @@
   .pitch__caption {
     justify-content: center;
   }
+}
+
+/* Fine grids (12 × 8): badge and count only, smaller type */
+.zone--compact {
+  gap: 1px;
+  padding: 1px;
+}
+
+.zone--compact .zone__count {
+  font-size: 0.65rem;
+  padding: 0 4px;
+}
+
+/* Heatmap legend under the pitch */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.legend__scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend__bar {
+  width: 140px;
+  height: 10px;
+  border-radius: 999px;
+  /* Shown over grass, like the zones themselves */
+  background-color: var(--grass) !important;
+  background-blend-mode: normal;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
 }

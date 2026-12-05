@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { apiGet } from '../api/client.js';
 
-/** Used until the API answers, or if it cannot: the MVP's two metrics. */
+/** Used until the API answers, or if it cannot. */
 export const DEFAULT_METRICS = [
   { id: 'passes', label: 'Completed passes', unit: 'passes' },
   { id: 'shots', label: 'Shots', unit: 'shots' },
+  { id: 'tackles', label: 'Tackles won', unit: 'tackles' },
+  { id: 'touches', label: 'Touches', unit: 'touches' },
 ];
 
 /**
