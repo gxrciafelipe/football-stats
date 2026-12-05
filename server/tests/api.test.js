@@ -47,7 +47,7 @@ describe('GET /api/zones', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toEqual({
       code: 'INVALID_METRIC',
-      message: 'Unknown metric "dribbles". Use one of: passes, shots.',
+      message: 'Unknown metric "dribbles". Use one of: passes, shots, tackles, touches.',
     });
   });
 
@@ -74,11 +74,19 @@ describe('GET /api/zones', () => {
 });
 
 describe('reference data endpoints', () => {
-  it('GET /api/metrics lists passes and shots', async () => {
+  it('GET /api/metrics lists all four metrics', async () => {
     const res = await api().get('/api/metrics');
 
     expect(res.status).toBe(200);
-    expect(res.body.metrics.map((m) => m.id)).toEqual(['passes', 'shots']);
+    expect(res.body.metrics.map((m) => m.id)).toEqual(['passes', 'shots', 'tackles', 'touches']);
+  });
+
+  it.each(['tackles', 'touches'])('GET /api/zones supports the %s metric', async (metric) => {
+    const res = await api().get(`/api/zones?metric=${metric}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.metric.id).toBe(metric);
+    expect(res.body.zones.some((zone) => zone.leader)).toBe(true);
   });
 
   it('GET /api/teams lists the 20 clubs', async () => {
