@@ -9,6 +9,7 @@ import {
   zonesResponse,
 } from './test/fixtures.js';
 import { DEFAULT_METRICS } from './hooks/useMetrics.js';
+import { ONBOARDING_KEY } from './hooks/useOnboarding.js';
 
 /**
  * Fake API: answers /api/metrics, /api/filters and /api/zones like the real server.
@@ -39,7 +40,12 @@ function mockApi({ failZones = false } = {}) {
 const zoneButtons = () => screen.findAllByRole('button', { name: /^Zone \d+/ });
 
 describe('App', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  // Most tests are about a returning visitor, who has already closed the guide
+  beforeEach(() => window.localStorage.setItem(ONBOARDING_KEY, '1'));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
 
   it('loads the zones and draws the pitch', async () => {
     mockApi();
@@ -160,5 +166,18 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Heatmap' }));
     expect(screen.queryByLabelText(/heatmap legend/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the guide on a first visit, and reopens it from "How it works"', async () => {
+    window.localStorage.clear();
+    mockApi();
+    render(<App />);
+
+    expect(screen.getByRole('dialog', { name: 'Pick an action' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'How it works' }));
+    expect(screen.getByRole('dialog', { name: 'Pick an action' })).toBeInTheDocument();
   });
 });

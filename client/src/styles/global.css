@@ -412,3 +412,89 @@ a {
     padding: 6px 12px;
   }
 }
+
+/* "How it works" button in the header */
+.app-header {
+  position: relative;
+}
+
+.help-button {
+  float: right;
+  margin-top: 4px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+/* Onboarding guide: dimmed page, a card at the bottom, the described element lifted above */
+.tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.tour {
+  position: fixed;
+  z-index: 1002;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(480px, calc(100% - 32px));
+  padding: 20px 24px;
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+.tour--top {
+  top: 16px;
+  bottom: auto;
+}
+
+.tour h2 {
+  margin: 4px 0 8px;
+  font-size: 1.2rem;
+}
+
+.tour p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.tour__progress {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.tour__note {
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  font-size: 0.9rem;
+}
+
+.tour__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tour__spacer {
+  flex: 1;
+}
+
+.tour-highlight {
+  position: relative;
+  z-index: 1001;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 4px var(--accent);
+}
+
+@media (max-width: 600px) {
+  .help-button {
+    float: none;
+    margin: 0 0 12px;
+  }
+}

@@ -6,6 +6,7 @@ import StatusMessage from './components/StatusMessage.jsx';
 import MetricSelector from './components/MetricSelector.jsx';
 import GridSelector from './components/GridSelector.jsx';
 import HeatmapLegend from './components/HeatmapLegend.jsx';
+import OnboardingGuide from './components/OnboardingGuide.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import { FilterProvider, useFilters } from './context/FilterContext.jsx';
 import { useZones } from './hooks/useZones.js';
@@ -13,6 +14,7 @@ import { useMetrics } from './hooks/useMetrics.js';
 import { useFilterOptions } from './hooks/useFilterOptions.js';
 import { useZonePlayers } from './hooks/useZonePlayers.js';
 import { useMediaQuery } from './hooks/useMediaQuery.js';
+import { useOnboarding } from './hooks/useOnboarding.js';
 import { gridById } from './utils/grids.js';
 import { describeFilters } from './utils/format.js';
 
@@ -34,6 +36,7 @@ function Dashboard() {
   const metrics = useMetrics();
   const options = useFilterOptions();
   const narrow = useMediaQuery('(max-width: 600px)');
+  const onboarding = useOnboarding();
   const { cols, rows } = gridById(state.grid);
   const query = { metric: state.metric, cols, rows, filters: state };
   const { status, data, error, retry } = useZones(query);
@@ -47,6 +50,13 @@ function Dashboard() {
   return (
     <div className="app">
       <header className="app-header">
+        <button
+          type="button"
+          className="button button--ghost help-button"
+          onClick={onboarding.reopen}
+        >
+          How it works
+        </button>
         <h1>Brasileirão Action Zones</h1>
         <p className="tagline">
           Who owns each area of the pitch? Série A 2026, rounds {options.rounds.min}–
@@ -57,7 +67,7 @@ function Dashboard() {
       <main className="app-main">
         <DemoBanner source={data?.source} />
 
-        <div className="toolbar">
+        <div className="toolbar" data-tour="metric">
           <MetricSelector metrics={metrics} value={state.metric} onChange={actions.setMetric} />
           <GridSelector value={state.grid} onChange={actions.setGrid} narrow={narrow} />
           <label className="toggle">
@@ -83,32 +93,38 @@ function Dashboard() {
 
         {data && (
           <>
-            <Pitch
-              zones={data.zones}
-              cols={data.grid.cols}
-              rows={data.grid.rows}
-              unit={data.metric.unit}
-              selectedZoneId={state.selectedZoneId}
-              onSelectZone={actions.selectZone}
-              busy={updating}
-              heatmap={state.heatmap}
-            />
-            {state.heatmap && (
-              <HeatmapLegend
-                maxTotal={Math.max(0, ...data.zones.map((zone) => zone.total))}
-                label={data.metric.label}
+            <div data-tour="pitch">
+              <Pitch
+                zones={data.zones}
+                cols={data.grid.cols}
+                rows={data.grid.rows}
+                unit={data.metric.unit}
+                selectedZoneId={state.selectedZoneId}
+                onSelectZone={actions.selectZone}
+                busy={updating}
+                heatmap={state.heatmap}
               />
-            )}
-            <ZonePanel
-              zone={selectedZone}
-              grid={data.grid}
-              metric={data.metric}
-              players={players}
-              onClose={closePanel}
-            />
+              {state.heatmap && (
+                <HeatmapLegend
+                  maxTotal={Math.max(0, ...data.zones.map((zone) => zone.total))}
+                  label={data.metric.label}
+                />
+              )}
+            </div>
+            <div data-tour="panel">
+              <ZonePanel
+                zone={selectedZone}
+                grid={data.grid}
+                metric={data.metric}
+                players={players}
+                onClose={closePanel}
+              />
+            </div>
           </>
         )}
       </main>
+
+      <OnboardingGuide open={onboarding.open} onDismiss={onboarding.dismiss} />
 
       <footer className="app-footer">
         <p>
