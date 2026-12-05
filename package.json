@@ -26,11 +26,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^9.2.5",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^16.5.0",
-    "prettier": "^3.10.0"
+    "prettier": "^3.10.0",
+    "vitest": "^5.1.2"
   }
 }
