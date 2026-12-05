@@ -1,0 +1,30 @@
+# Continuous deployment check. Render deploys main by itself once CI passes on the merged
+# commit (render.yaml). This workflow closes the loop: after every push to main it waits
+# until /api/health on the live site reports that exact commit, then smoke-tests the
+# deployed app. A red run here means the deploy failed or the live app is broken.
+name: Deploy check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  APP_URL: https://football-stats-ghmj.onrender.com
+
+jobs:
+  verify-deploy:
+    name: Wait for Render deploy and smoke-test it
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      - name: Wait until the live app runs this commit
+        run: node scripts/wait-for-deploy.js "$APP_URL" "${{ github.sha }}"
+
+      - name: Smoke test the live app
+        run: node scripts/smoke-test.js "$APP_URL"

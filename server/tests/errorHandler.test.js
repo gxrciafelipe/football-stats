@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { ApiError, errorHandler } from '../src/middleware/errorHandler.js';
+import { logger } from '../src/logger.js';
 
 // Minimal stand-in for an Express response object
 function mockResponse() {
@@ -22,17 +23,26 @@ describe('errorHandler middleware', () => {
     });
   });
 
-  it('hides internal details of unexpected errors behind a 500', () => {
+  it('hides internal details of unexpected errors behind a 500, with the request id', () => {
     const res = mockResponse();
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const spy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const err = new Error('database exploded');
 
-    errorHandler(new Error('database exploded'), {}, res, () => {});
+    errorHandler(err, { id: 'req-12345678', originalUrl: '/api/zones' }, res, () => {});
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({
-      error: { code: 'INTERNAL_ERROR', message: 'Something went wrong on our side.' },
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'Something went wrong on our side.',
+        requestId: 'req-12345678',
+      },
     });
-    expect(spy).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledWith('unhandled error', {
+      requestId: 'req-12345678',
+      path: '/api/zones',
+      err,
+    });
     spy.mockRestore();
   });
 

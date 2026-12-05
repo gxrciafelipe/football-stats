@@ -13,6 +13,8 @@ export const config = {
   version: process.env.npm_package_version || '1.0.0',
   /** Which data source to use (see src/providers). Only "seed" exists today. */
   dataProvider: process.env.DATA_PROVIDER || 'seed',
+  /** Commit being run: Render sets RENDER_GIT_COMMIT on every deploy. */
+  commit: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || 'local',
   /** Built React app (npm run build). Served by Express in production, if it exists. */
   clientDist: process.env.CLIENT_DIST || join(here, '..', '..', 'client', 'dist'),
 };
