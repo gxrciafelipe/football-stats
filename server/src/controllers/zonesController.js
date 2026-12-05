@@ -1,4 +1,4 @@
-import { parseZoneQuery } from '../validation/zoneQuery.js';
+import { parseZonePlayersQuery, parseZoneQuery } from '../validation/zoneQuery.js';
 
 /**
  * HTTP layer for zones: validates the request, calls the service, sends JSON.
@@ -17,6 +17,13 @@ export function createZonesController(zoneService, provider) {
     getZones(req, res) {
       const query = parseZoneQuery(req.query, validationContext());
       res.json(zoneService.getZoneLeaders(query));
+    },
+
+    /** GET /api/zones/:zoneId/players?metric=passes&limit=5 (+ the same grid and filters) */
+    getZonePlayers(req, res) {
+      const query = parseZoneQuery(req.query, validationContext());
+      const { zoneId, limit } = parseZonePlayersQuery(req.params, req.query, query);
+      res.json(zoneService.getZonePlayers({ ...query, zoneId, limit }));
     },
   };
 }

@@ -14,5 +14,6 @@ export function createApiRouter({ zones, meta }) {
   router.get('/teams', meta.getTeams);
   router.get('/filters', meta.getFilters);
   router.get('/zones', zones.getZones);
+  router.get('/zones/:zoneId/players', zones.getZonePlayers);
   return router;
 }

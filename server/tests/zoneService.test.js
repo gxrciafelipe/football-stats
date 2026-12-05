@@ -150,3 +150,44 @@ describe('zoneService.getZoneLeaders', () => {
     expect(result.filters).toEqual({ teamId: 'red', position: undefined });
   });
 });
+
+describe('zoneService.getZonePlayers', () => {
+  const store = createFakeStore([
+    event('p1', 'pass', 10, 10),
+    event('p1', 'pass', 10, 10),
+    event('p1', 'pass', 10, 10),
+    event('p2', 'pass', 10, 10),
+    event('p3', 'pass', 10, 10),
+    event('p3', 'pass', 90, 90),
+  ]);
+  const service = createZoneService(store);
+
+  it('ranks the players of one zone with their share of the zone total', () => {
+    const result = service.getZonePlayers({ metric: 'passes', cols: 2, rows: 2, zoneId: 0 });
+
+    expect(result.zone).toEqual({ zoneId: 0, col: 0, row: 0, total: 5 });
+    expect(result.players.map((p) => [p.rank, p.name, p.count, p.share])).toEqual([
+      [1, 'Bruno Lima', 3, 60],
+      [2, 'Alan Costa', 1, 20],
+      [3, 'Caio Dias', 1, 20],
+    ]);
+    expect(result.players[0].team.code).toBe('RED');
+  });
+
+  it('returns at most `limit` players', () => {
+    const result = service.getZonePlayers({
+      metric: 'passes',
+      cols: 2,
+      rows: 2,
+      zoneId: 0,
+      limit: 2,
+    });
+    expect(result.players).toHaveLength(2);
+  });
+
+  it('returns an empty ranking for a zone with no data', () => {
+    const result = service.getZonePlayers({ metric: 'passes', cols: 2, rows: 2, zoneId: 1 });
+    expect(result.zone.total).toBe(0);
+    expect(result.players).toEqual([]);
+  });
+});

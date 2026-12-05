@@ -153,6 +153,57 @@ describe('GET /api/zones with filters', () => {
   });
 });
 
+describe('GET /api/zones/:zoneId/players', () => {
+  it('returns the top 5 players of a zone, best first', async () => {
+    const res = await api().get('/api/zones/9/players?metric=passes');
+
+    expect(res.status).toBe(200);
+    expect(res.body.zone).toMatchObject({ zoneId: 9, col: 3, row: 1 });
+    expect(res.body.players).toHaveLength(5);
+    expect(res.body.players.map((p) => p.rank)).toEqual([1, 2, 3, 4, 5]);
+    const counts = res.body.players.map((p) => p.count);
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    expect(res.body.players[0].share).toBeGreaterThan(0);
+  });
+
+  it('agrees with the zone leader from GET /api/zones', async () => {
+    const zones = await api().get('/api/zones?metric=shots&cols=12&rows=8');
+    const top = await api().get('/api/zones/58/players?metric=shots&cols=12&rows=8&limit=1');
+
+    expect(top.body.players[0].playerId).toBe(zones.body.zones[58].leader.playerId);
+    expect(top.body.zone.total).toBe(zones.body.zones[58].total);
+  });
+
+  it('applies the same filters as the pitch', async () => {
+    const res = await api().get('/api/zones/9/players?metric=passes&team=santos&limit=10');
+    expect(res.body.players.every((p) => p.team.id === 'santos')).toBe(true);
+  });
+
+  it('answers 404 ZONE_NOT_FOUND for a zone outside the grid', async () => {
+    const res = await api().get('/api/zones/24/players?metric=passes');
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('ZONE_NOT_FOUND');
+  });
+
+  it.each([
+    ['/api/zones/abc/players?metric=passes', 'zoneId'],
+    ['/api/zones/-1/players?metric=passes', 'zoneId'],
+    ['/api/zones/0/players?metric=passes&limit=50', 'limit'],
+  ])('rejects %s with 400 INVALID_QUERY', async (url, field) => {
+    const res = await api().get(url);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_QUERY');
+    expect(res.body.error.details[0].field).toBe(field);
+  });
+
+  it('still requires a valid metric', async () => {
+    const res = await api().get('/api/zones/0/players');
+    expect(res.body.error.code).toBe('INVALID_METRIC');
+  });
+});
+
 describe('reference data endpoints', () => {
   it('GET /api/metrics lists all four metrics', async () => {
     const res = await api().get('/api/metrics');

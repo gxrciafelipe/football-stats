@@ -6,6 +6,9 @@ import { POSITIONS } from '../data/seedStore.js';
 /** Grid size limits: a 12 × 8 grid is the finest the UI offers. */
 export const GRID_LIMITS = { cols: { min: 1, max: 12 }, rows: { min: 1, max: 8 } };
 
+/** Most players a zone's ranking may return. */
+export const MAX_LIMIT = 20;
+
 /** A whole number from the query string, within bounds. */
 const wholeNumber = (field, min, max) =>
   z.coerce
@@ -21,7 +24,8 @@ function invalidQuery(message, issues) {
 }
 
 /**
- * Validates the query string of GET /api/zones and returns typed values. Throws ApiError(400) with a specific code:
+ * Validates the query string shared by GET /api/zones and GET /api/zones/:zoneId/players
+ * and returns typed values. Throws ApiError(400) with a specific code:
  *  - INVALID_METRIC: metric missing or unknown
  *  - INVALID_FILTER: team or position does not exist
  *  - INVALID_QUERY:  grid size or rounds out of range, or fromRound after toRound
@@ -86,4 +90,29 @@ export function parseZoneQuery(query, { teamIds, rounds }) {
       toRound,
     },
   };
+}
+
+/**
+ * Validates the :zoneId path parameter and ?limit= of GET /api/zones/:zoneId/players.
+ * A zone outside the grid is a 404 (it does not exist), not a 400.
+ */
+export function parseZonePlayersQuery(params, query, grid) {
+  const result = z
+    .object({
+      zoneId: wholeNumber('zoneId', 0, Number.MAX_SAFE_INTEGER),
+      limit: wholeNumber('limit', 1, MAX_LIMIT).default(5),
+    })
+    .safeParse({ zoneId: params.zoneId, limit: query.limit === '' ? undefined : query.limit });
+  if (!result.success) invalidQuery('Invalid zone or limit.', result.error.issues);
+
+  const { zoneId, limit } = result.data;
+  const zoneCount = grid.cols * grid.rows;
+  if (zoneId >= zoneCount) {
+    throw new ApiError(
+      404,
+      'ZONE_NOT_FOUND',
+      `Zone ${zoneId} does not exist in a ${grid.cols} × ${grid.rows} grid (zones 0-${zoneCount - 1}).`,
+    );
+  }
+  return { zoneId, limit };
 }

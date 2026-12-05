@@ -78,5 +78,26 @@ export function createZoneService(provider) {
     return { ...envelope(aggregator, { cols, rows, filters }), zones };
   }
 
-  return { getZoneLeaders };
+  /**
+   * The top `limit` players of one zone, with each player's share of the zone total.
+   * The caller has already checked that zoneId exists in the grid.
+   */
+  function getZonePlayers({ metric, cols, rows, zoneId, limit = 5, filters = {} }) {
+    const { aggregator, countsByZone } = countByZone({ metric, cols, rows, filters });
+    const counts = countsByZone[zoneId];
+    const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
+    const zone = gridZones(cols, rows)[zoneId];
+
+    const players = rank(counts)
+      .slice(0, limit)
+      .map(({ playerId, count }, index) => ({
+        rank: index + 1,
+        ...playerSummary(playerId, count),
+        share: total === 0 ? 0 : Math.round((count / total) * 1000) / 10,
+      }));
+
+    return { ...envelope(aggregator, { cols, rows, filters }), zone: { ...zone, total }, players };
+  }
+
+  return { getZoneLeaders, getZonePlayers };
 }
