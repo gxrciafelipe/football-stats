@@ -144,3 +144,7 @@ vite.config.ts.timestamp-*
 
 # Files saved by the Claude desktop app
 Claude outputs/
+
+# Playwright end-to-end test output
+playwright-report/
+test-results/
