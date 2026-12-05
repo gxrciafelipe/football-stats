@@ -1,6 +1,6 @@
-# Continuous integration: every pull request and every push to main/develop must pass both
-# jobs. Branch protection requires them before merging, and Render deploys main only after
-# they pass on the merged commit (autoDeployTrigger: checksPass in render.yaml).
+# Continuous integration: every pull request and every push to main/develop runs both jobs.
+# The repository ruleset requires them to pass before a pull request can merge, so only
+# tested code reaches main, which Render then deploys (render.yaml).
 name: CI
 
 on:

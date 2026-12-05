@@ -70,15 +70,15 @@ Fans and Cartola FC (fantasy league) managers can easily find a player's _totals
 
 ### Tech stack
 
-| Layer      | Choice                                                 | Why                                                                           |
-| ---------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Frontend   | React 19 + Vite 7                                      | Component model fits a grid of repeated zones; fast dev server and build      |
-| Backend    | Node.js 22 + Express 5                                 | Same language on both sides; Express 5 forwards errors thrown in handlers     |
-| Validation | Zod 4                                                  | One schema style for query strings, error reports and seed files              |
-| Security   | Helmet, express-rate-limit, body size limit            | Security headers, 100 requests/minute per IP, 10 KB JSON bodies               |
-| Testing    | Vitest 5, Supertest, React Testing Library, Playwright | Unit, integration and real-browser end-to-end tests                           |
-| Quality    | ESLint 9, Prettier, EditorConfig, npm audit            | Same style everywhere and no known-vulnerable dependencies, enforced in CI    |
-| CI/CD      | GitHub Actions + Render Blueprint (`render.yaml`)      | Tests on every PR; `main` deploys only after CI passes, then is verified live |
+| Layer      | Choice                                                 | Why                                                                                    |
+| ---------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Frontend   | React 19 + Vite 7                                      | Component model fits a grid of repeated zones; fast dev server and build               |
+| Backend    | Node.js 22 + Express 5                                 | Same language on both sides; Express 5 forwards errors thrown in handlers              |
+| Validation | Zod 4                                                  | One schema style for query strings, error reports and seed files                       |
+| Security   | Helmet, express-rate-limit, body size limit            | Security headers, 100 requests/minute per IP, 10 KB JSON bodies                        |
+| Testing    | Vitest 5, Supertest, React Testing Library, Playwright | Unit, integration and real-browser end-to-end tests                                    |
+| Quality    | ESLint 9, Prettier, EditorConfig, npm audit            | Same style everywhere and no known-vulnerable dependencies, enforced in CI             |
+| CI/CD      | GitHub Actions + Render Blueprint (`render.yaml`)      | Tests on every PR; only tested code reaches `main`, which deploys and is verified live |
 
 ## Getting started
 
@@ -362,8 +362,7 @@ flowchart LR
   PR["Pull request<br/>feature → develop"] --> CI["CI<br/>audit, lint, format,<br/>171 tests + coverage,<br/>build, 20 E2E runs"]
   CI -- "green + review" --> Dev["develop"]
   Dev -- "release PR" --> Main["main"]
-  Main --> CI2["CI on main"]
-  CI2 -- "checks pass" --> Render["Render builds<br/>and deploys"]
+  Main --> Render["Render builds<br/>and deploys"]
   Render --> Health["Health check<br/>/api/health"]
   Main --> DC["Deploy check:<br/>wait for commit live,<br/>then smoke test"]
   Health --> Live(("Live app"))
@@ -372,7 +371,7 @@ flowchart LR
 
 - **Git workflow:** `main` (production) ← `develop` (integration) ← one `feature/FSB-<n>-…` branch per Jira story, merged through reviewed pull requests with Conventional Commit messages tagged with the Jira key.
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request and push to `main`/`develop`, in two jobs: _Lint, test and build_ (npm audit, ESLint, Prettier, Vitest with coverage gates, Vite build) and _End-to-end tests_ (Playwright). Branch protection requires both.
-- **CD:** `render.yaml` defines the service. Render deploys `main` automatically **only after CI passes** on the merged commit, and switches traffic only once `/api/health` answers.
+- **CD:** `render.yaml` defines the service. Every commit on `main` deploys automatically; a GitHub ruleset lets only pull requests whose CI passed reach `main`. Render switches traffic only once `/api/health` answers.
 - **Deploy check** (`.github/workflows/deploy-check.yml`): after each push to `main` it waits until `/api/health` reports the new commit, then smoke-tests the live site, so a failed deploy turns the run red.
 - **Smoke test** (`.github/workflows/smoke-test.yml`): every 6 hours as an uptime monitor, or on demand from the Actions tab.
 

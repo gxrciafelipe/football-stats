@@ -12,8 +12,11 @@ services:
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    # Deploy only after the GitHub Actions CI checks on main have passed
-    autoDeployTrigger: checksPass
+    # Deploy every commit that lands on main. Only reviewed pull requests whose CI passed
+    # can reach main (GitHub ruleset), so main is always tested. Not "checksPass": that
+    # makes Render wait for every check on the commit, including the Deploy check
+    # workflow, which itself waits for this deploy, so neither would ever finish.
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_VERSION
         value: '22'
