@@ -25,6 +25,12 @@ describe('filterReducer', () => {
     expect(state).toMatchObject({ grid: '12x8', selectedZoneId: null });
   });
 
+  it('toggles the heatmap', () => {
+    const off = filterReducer(initialFilterState, { type: 'TOGGLE_HEATMAP' });
+    expect(off.heatmap).toBe(false);
+    expect(filterReducer(off, { type: 'TOGGLE_HEATMAP' }).heatmap).toBe(true);
+  });
+
   it('keeps fromRound <= toRound by moving the other end', () => {
     let state = set(initialFilterState, 'toRound', '2');
     state = set(state, 'fromRound', '4');

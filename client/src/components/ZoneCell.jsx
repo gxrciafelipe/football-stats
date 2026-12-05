@@ -9,7 +9,7 @@ import { formatNumber, shortName } from '../utils/format.js';
  * In `compact` mode (fine grids) the name is left out to keep zones readable; it stays in
  * the button's accessible name and in the hover tooltip.
  */
-export default function ZoneCell({ zone, unit, selected, onSelect, compact = false }) {
+export default function ZoneCell({ zone, unit, selected, onSelect, compact = false, background }) {
   const { leader } = zone;
   const label = leader
     ? `Zone ${zone.zoneId + 1}: ${leader.name}, ${leader.team.name}, ${leader.count} ${unit}`
@@ -23,6 +23,7 @@ export default function ZoneCell({ zone, unit, selected, onSelect, compact = fal
       }`}
       aria-label={label}
       title={compact ? label : undefined}
+      style={background ? { backgroundColor: background } : undefined}
       aria-pressed={selected}
       onClick={() => onSelect(zone.zoneId)}
     >

@@ -79,4 +79,22 @@ describe('Pitch', () => {
     expect(zone).toHaveTextContent('FLA');
     expect(zone).toHaveAttribute('title', 'Zone 1: Bruno Lima, Flamengo, 100 passes');
   });
+
+  it('tints busy zones when the heatmap is on, and leaves empty zones plain', () => {
+    renderPitch({ heatmap: true });
+
+    // zone 1 (total 400) is the busiest, zone 8 (total 50) is lighter
+    expect(screen.getByRole('button', { name: /^Zone 1:/ }).style.backgroundColor).toBe(
+      'rgba(255, 112, 67, 0.65)',
+    );
+    expect(screen.getByRole('button', { name: /^Zone 8:/ }).style.backgroundColor).toMatch(
+      /^rgba\(255, 112, 67, 0\.1/,
+    );
+    expect(screen.getByRole('button', { name: /^Zone 2:/ }).style.backgroundColor).toBe('');
+  });
+
+  it('does not tint zones when the heatmap is off', () => {
+    renderPitch({ heatmap: false });
+    expect(screen.getByRole('button', { name: /^Zone 1:/ }).style.backgroundColor).toBe('');
+  });
 });

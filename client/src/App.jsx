@@ -5,6 +5,7 @@ import DemoBanner from './components/DemoBanner.jsx';
 import StatusMessage from './components/StatusMessage.jsx';
 import MetricSelector from './components/MetricSelector.jsx';
 import GridSelector from './components/GridSelector.jsx';
+import HeatmapLegend from './components/HeatmapLegend.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import { FilterProvider, useFilters } from './context/FilterContext.jsx';
 import { useZones } from './hooks/useZones.js';
@@ -59,6 +60,10 @@ function Dashboard() {
         <div className="toolbar">
           <MetricSelector metrics={metrics} value={state.metric} onChange={actions.setMetric} />
           <GridSelector value={state.grid} onChange={actions.setGrid} narrow={narrow} />
+          <label className="toggle">
+            <input type="checkbox" checked={state.heatmap} onChange={actions.toggleHeatmap} />
+            Heatmap
+          </label>
           {updating && (
             <span className="updating" role="status">
               <span className="spinner" aria-hidden="true" /> Updating…
@@ -86,7 +91,14 @@ function Dashboard() {
               selectedZoneId={state.selectedZoneId}
               onSelectZone={actions.selectZone}
               busy={updating}
+              heatmap={state.heatmap}
             />
+            {state.heatmap && (
+              <HeatmapLegend
+                maxTotal={Math.max(0, ...data.zones.map((zone) => zone.total))}
+                label={data.metric.label}
+              />
+            )}
             <ZonePanel
               zone={selectedZone}
               grid={data.grid}

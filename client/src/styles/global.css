@@ -385,3 +385,30 @@ a {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-end;
+  padding: 8px 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  /* Four metrics do not fit on one line on a phone: let them wrap */
+  .metric-selector__options {
+    flex-wrap: wrap;
+    border-radius: 16px;
+  }
+  .metric-selector__option {
+    padding: 6px 12px;
+  }
+}

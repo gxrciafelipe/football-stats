@@ -148,4 +148,17 @@ describe('App', () => {
       expect.any(Object),
     );
   });
+
+  it('shows the heatmap legend and can turn the heatmap off', async () => {
+    mockApi();
+    render(<App />);
+    await zoneButtons();
+
+    const legend = screen.getByLabelText(/heatmap legend/i);
+    expect(legend).toHaveTextContent('Completed passes per zone');
+    expect(legend).toHaveTextContent('400 (busiest)');
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Heatmap' }));
+    expect(screen.queryByLabelText(/heatmap legend/i)).not.toBeInTheDocument();
+  });
 });

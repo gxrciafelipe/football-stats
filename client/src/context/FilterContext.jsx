@@ -15,6 +15,7 @@ import { DEFAULT_GRID } from '../utils/grids.js';
 export const initialFilterState = {
   metric: 'passes',
   grid: DEFAULT_GRID,
+  heatmap: true,
   teamId: '',
   position: '',
   fromRound: '',
@@ -46,6 +47,9 @@ export function filterReducer(state, action) {
       // Zone ids mean different areas on another grid, so the selection is cleared
       return { ...state, grid: action.grid, selectedZoneId: null };
 
+    case 'TOGGLE_HEATMAP':
+      return { ...state, heatmap: !state.heatmap };
+
     case 'RESET_FILTERS':
       return { ...state, teamId: '', position: '', fromRound: '', toRound: '' };
 
@@ -73,6 +77,7 @@ export function FilterProvider({ children, initialState = initialFilterState }) 
     () => ({
       setMetric: (metric) => dispatch({ type: 'SET_METRIC', metric }),
       setGrid: (grid) => dispatch({ type: 'SET_GRID', grid }),
+      toggleHeatmap: () => dispatch({ type: 'TOGGLE_HEATMAP' }),
       setFilter: (name, value) => dispatch({ type: 'SET_FILTER', name, value }),
       resetFilters: () => dispatch({ type: 'RESET_FILTERS' }),
       selectZone: (zoneId) => dispatch({ type: 'SELECT_ZONE', zoneId }),
