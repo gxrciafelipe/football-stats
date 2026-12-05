@@ -1,10 +1,10 @@
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import { loadSeedStore } from '../src/data/seedStore.js';
+import { createDataProvider } from '../src/providers/index.js';
 
 // Load the real seed data once; each test gets a fresh app around it
-const store = loadSeedStore();
-const api = () => request(createApp({ store }));
+const provider = createDataProvider();
+const api = () => request(createApp({ provider }));
 
 describe('GET /api/zones', () => {
   it('returns the leader of all 24 zones of the default 6 × 4 grid', async () => {
@@ -100,7 +100,7 @@ describe('reference data endpoints', () => {
 
 describe('rate limiting', () => {
   it('answers with 429 and the JSON error shape after 100 requests a minute', async () => {
-    const app = createApp({ store });
+    const app = createApp({ provider });
     for (let i = 0; i < 100; i += 1) await request(app).get('/api/health');
     const res = await request(app).get('/api/health');
 

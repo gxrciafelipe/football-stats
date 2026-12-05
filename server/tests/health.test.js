@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import { loadSeedStore } from '../src/data/seedStore.js';
+import { createDataProvider } from '../src/providers/index.js';
 
-const app = createApp({ store: loadSeedStore() });
+const app = createApp({ provider: createDataProvider() });
 
 describe('GET /api/health', () => {
   it('returns status ok with a version', async () => {

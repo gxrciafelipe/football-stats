@@ -2,15 +2,16 @@ import { gridZones, zoneOf } from '../domain/zones.js';
 import { MetricAggregatorFactory } from '../domain/metrics.js';
 
 /**
- * Business logic for zone leaders. Knows nothing about HTTP: it takes plain
- * arguments and returns plain objects, so it can be unit-tested with a fake store.
+ * Business logic for zone leaders. Knows nothing about HTTP or about where data comes
+ * from: it takes plain arguments, asks a DataProvider for events and returns plain
+ * objects, so it can be unit-tested with a tiny fake provider.
  *
- * @param {object} store data access object (see data/seedStore.js)
+ * @param {import('../providers/DataProvider.js').DataProvider} provider
  */
-export function createZoneService(store) {
+export function createZoneService(provider) {
   /** Team fields the client needs to draw a badge. */
   function teamSummary(teamId) {
-    const { id, name, shortName, code, primary, secondary } = store.getTeam(teamId);
+    const { id, name, shortName, code, primary, secondary } = provider.getTeam(teamId);
     return { id, name, shortName, code, primary, secondary };
   }
 
@@ -23,7 +24,7 @@ export function createZoneService(store) {
     // countsByZone[zoneId] = Map(playerId -> count)
     const countsByZone = Array.from({ length: cols * rows }, () => new Map());
 
-    for (const event of store.events) {
+    for (const event of provider.getEvents()) {
       if (!aggregator.counts(event)) continue;
       const { zoneId } = zoneOf(event.x, event.y, cols, rows);
       const counts = countsByZone[zoneId];
@@ -36,7 +37,7 @@ export function createZoneService(store) {
 
       for (const [playerId, count] of countsByZone[zone.zoneId]) {
         total += count;
-        const player = store.getPlayer(playerId);
+        const player = provider.getPlayer(playerId);
         const beatsLeader =
           !leader ||
           count > leader.count ||
@@ -59,8 +60,7 @@ export function createZoneService(store) {
     return {
       metric: aggregator.describe(),
       grid: { cols, rows },
-      source: store.source,
-      demo: store.demo,
+      ...provider.describe(),
       zones,
     };
   }

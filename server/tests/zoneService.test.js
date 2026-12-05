@@ -1,6 +1,10 @@
 import { createZoneService } from '../src/services/zoneService.js';
+import { SeedDataProvider } from '../src/providers/index.js';
 
-/** A tiny hand-made store, so expected leaders can be worked out by hand. */
+/**
+ * A tiny hand-made dataset behind the real SeedDataProvider,
+ * so expected leaders can be worked out by hand.
+ */
 function createFakeStore(events) {
   const teams = [
     {
@@ -25,18 +29,29 @@ function createFakeStore(events) {
     { id: 'p2', name: 'Alan Costa', teamId: 'blue', position: 'FWD' },
     { id: 'p3', name: 'Caio Dias', teamId: 'blue', position: 'DEF' },
   ];
-  return {
+  const getPlayer = (id) => players.find((player) => player.id === id);
+  const store = {
     source: 'seed',
     demo: true,
     teams,
     players,
-    events,
+    matches: [{ round: 1 }, { round: 2 }],
+    // Fill in each event's team from its player, as the real loader does
+    events: events.map((e) => ({ round: 1, ...e, teamId: getPlayer(e.playerId).teamId })),
     getTeam: (id) => teams.find((team) => team.id === id),
-    getPlayer: (id) => players.find((player) => player.id === id),
+    getPlayer,
   };
+  return new SeedDataProvider({ store });
 }
 
-const event = (playerId, type, x, y, success = 1) => ({ playerId, type, x, y, success });
+const event = (playerId, type, x, y, success = 1, round = 1) => ({
+  playerId,
+  type,
+  x,
+  y,
+  success,
+  round,
+});
 
 describe('zoneService.getZoneLeaders', () => {
   it('finds the player with the most counted events in each zone', () => {
@@ -55,7 +70,7 @@ describe('zoneService.getZoneLeaders', () => {
       total: 3,
       leader: { name: 'Bruno Lima', count: 2 },
     });
-    expect(result.zones[0].leader.team).toEqual(store.teams[0]);
+    expect(result.zones[0].leader.team).toEqual(store.getTeams()[0]);
     expect(result.zones[3].leader).toMatchObject({ playerId: 'p3', count: 1 });
   });
 

@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import { loadSeedStore } from '../src/data/seedStore.js';
+import { createDataProvider } from '../src/providers/index.js';
 
-const store = loadSeedStore();
+const provider = createDataProvider();
 
 describe('serving the React build', () => {
   let clientDir;
@@ -19,7 +19,7 @@ describe('serving the React build', () => {
   });
   afterAll(() => rmSync(clientDir, { recursive: true, force: true }));
 
-  const app = () => createApp({ store, clientDir });
+  const app = () => createApp({ provider, clientDir });
 
   it('serves index.html at the root', async () => {
     const res = await request(app()).get('/');
@@ -56,7 +56,7 @@ describe('serving the React build', () => {
   });
 
   it('does not serve the client when no build exists', async () => {
-    const res = await request(createApp({ store, clientDir: join(clientDir, 'nope') })).get('/');
+    const res = await request(createApp({ provider, clientDir: join(clientDir, 'nope') })).get('/');
     expect(res.status).toBe(404);
   });
 });
