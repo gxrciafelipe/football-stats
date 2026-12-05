@@ -4,3 +4,5 @@ coverage
 package-lock.json
 server/data/seed/*.json
 docs/screenshots
+playwright-report
+test-results

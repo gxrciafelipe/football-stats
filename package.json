@@ -2,7 +2,7 @@
   "name": "football-stats",
   "version": "0.1.0",
   "private": true,
-  "description": "Brasileirão Action Zones: see which Série A player leads each zone of the pitch for passes, shots and more.",
+  "description": "Brasileir\u00e3o Action Zones: see which S\u00e9rie A player leads each zone of the pitch for passes, shots and more.",
   "license": "MIT",
   "author": "Felipe Garcia",
   "type": "module",
@@ -22,10 +22,12 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "smoke": "node scripts/smoke-test.js"
+    "smoke": "node scripts/smoke-test.js",
+    "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.63.0",
     "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^9.2.5",
     "eslint": "^9.39.5",
