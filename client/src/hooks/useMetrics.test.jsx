@@ -7,7 +7,7 @@ describe('useMetrics', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('replaces the defaults with the metrics the API offers', async () => {
-    const metrics = [...DEFAULT_METRICS, { id: 'tackles', label: 'Tackles', unit: 'tackles' }];
+    const metrics = [...DEFAULT_METRICS, { id: 'saves', label: 'Saves', unit: 'saves' }];
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => jsonResponse({ metrics })),
@@ -15,7 +15,7 @@ describe('useMetrics', () => {
 
     const { result } = renderHook(() => useMetrics());
     expect(result.current).toEqual(DEFAULT_METRICS);
-    await waitFor(() => expect(result.current).toHaveLength(3));
+    await waitFor(() => expect(result.current).toHaveLength(5));
   });
 
   it('keeps the defaults when the API is down', async () => {

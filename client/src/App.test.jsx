@@ -2,11 +2,11 @@ import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
-import { jsonResponse, zonesResponse } from './test/fixtures.js';
+import { filtersResponse, jsonResponse, zonesResponse } from './test/fixtures.js';
 import { DEFAULT_METRICS } from './hooks/useMetrics.js';
 
 /**
- * Fake API: answers /api/metrics and /api/zones like the real server.
+ * Fake API: answers /api/metrics, /api/filters and /api/zones like the real server.
  * `failZones` makes the first zones request fail as if the network were down.
  */
 function mockApi({ failZones = false } = {}) {
@@ -14,6 +14,7 @@ function mockApi({ failZones = false } = {}) {
   const fetchMock = vi.fn(async (url) => {
     const { pathname, searchParams } = new URL(url, 'http://localhost');
     if (pathname === '/api/metrics') return jsonResponse({ metrics: DEFAULT_METRICS });
+    if (pathname === '/api/filters') return jsonResponse(filtersResponse);
     zoneCalls += 1;
     if (failZones && zoneCalls === 1) throw new TypeError('Failed to fetch');
     return jsonResponse(zonesResponse({ metric: searchParams.get('metric') }));
@@ -72,5 +73,42 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await zoneButtons()).toHaveLength(24);
+  });
+
+  it('filters by team and position, and resets the filters', async () => {
+    const fetchMock = mockApi();
+    render(<App />);
+    await screen.findByRole('heading', { name: /completed passes: leader/i });
+    await screen.findByRole('option', { name: 'Flamengo' });
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Team' }), 'flamengo');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Position' }), 'DEF');
+
+    expect(
+      await screen.findByRole('heading', { name: /leader in each zone · Flamengo · Defenders/ }),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/zones?metric=passes&cols=6&rows=4&team=flamengo&position=DEF',
+      expect.any(Object),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    expect(screen.getByRole('combobox', { name: 'Team' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Reset filters' })).toBeDisabled();
+  });
+
+  it('filters by round range', async () => {
+    const fetchMock = mockApi();
+    render(<App />);
+    await screen.findByRole('heading', { name: /completed passes: leader/i });
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'From round' }), '2');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'To round' }), '3');
+
+    expect(await screen.findByRole('heading', { name: /· Rounds 2–3/ })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/zones?metric=passes&cols=6&rows=4&fromRound=2&toRound=3',
+      expect.any(Object),
+    );
   });
 });

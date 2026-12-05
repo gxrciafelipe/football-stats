@@ -55,3 +55,13 @@ export function zonesResponse({ metric = 'passes', cols = 6, rows = 4 } = {}) {
 export function jsonResponse(body, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
+
+/** GET /api/filters response. */
+export const filtersResponse = {
+  teams: [
+    { id: 'flamengo', name: 'Flamengo', shortName: 'Flamengo', code: 'FLA' },
+    { id: 'palmeiras', name: 'Palmeiras', shortName: 'Palmeiras', code: 'PAL' },
+  ],
+  positions: ['GK', 'DEF', 'MID', 'FWD'],
+  rounds: { min: 1, max: 5 },
+};

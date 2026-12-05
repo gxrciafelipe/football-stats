@@ -1,48 +1,74 @@
-import { useState } from 'react';
 import Pitch from './components/Pitch.jsx';
 import ZoneSpotlight from './components/ZoneSpotlight.jsx';
 import DemoBanner from './components/DemoBanner.jsx';
 import StatusMessage from './components/StatusMessage.jsx';
 import MetricSelector from './components/MetricSelector.jsx';
+import FilterBar from './components/FilterBar.jsx';
+import { FilterProvider, useFilters } from './context/FilterContext.jsx';
 import { useZones } from './hooks/useZones.js';
 import { useMetrics } from './hooks/useMetrics.js';
+import { useFilterOptions } from './hooks/useFilterOptions.js';
+import { describeFilters } from './utils/format.js';
 
-/** Grid size for the MVP; configurable grids arrive in Sprint 2 (FSB-18). */
+/** Grid size; configurable grids arrive with FSB-18. */
 const GRID = { cols: 6, rows: 4 };
 
-/**
- * Root component: owns the page state (metric, selected zone) and composes the view.
- * Data fetching lives in hooks; the components below only render props.
- */
+/** Root component: provides the shared filter state to the whole page. */
 export default function App() {
-  const [metric, setMetric] = useState('passes');
-  const [selectedZoneId, setSelectedZoneId] = useState(null);
+  return (
+    <FilterProvider>
+      <Dashboard />
+    </FilterProvider>
+  );
+}
+
+/**
+ * The page. It reads the shared state from FilterContext, loads data through hooks
+ * and composes the view; the components below only render what they are given.
+ */
+function Dashboard() {
+  const { state, actions } = useFilters();
   const metrics = useMetrics();
-  const { status, data, error, retry } = useZones({ metric, ...GRID });
+  const options = useFilterOptions();
+  const { status, data, error, retry } = useZones({
+    metric: state.metric,
+    ...GRID,
+    filters: state,
+  });
   const updating = Boolean(data) && status === 'loading';
 
-  const selectedZone = data?.zones.find((zone) => zone.zoneId === selectedZoneId) ?? null;
+  const selectedZone = data?.zones.find((zone) => zone.zoneId === state.selectedZoneId) ?? null;
+  const filterSummary = describeFilters(state, options);
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>Brasileirão Action Zones</h1>
-        <p className="tagline">Who owns each area of the pitch? Série A 2026, rounds 1–5.</p>
+        <p className="tagline">
+          Who owns each area of the pitch? Série A 2026, rounds {options.rounds.min}–
+          {options.rounds.max}.
+        </p>
       </header>
 
       <main className="app-main">
         <DemoBanner source={data?.source} />
 
         <div className="toolbar">
-          <MetricSelector metrics={metrics} value={metric} onChange={setMetric} />
+          <MetricSelector metrics={metrics} value={state.metric} onChange={actions.setMetric} />
           {updating && (
             <span className="updating" role="status">
               <span className="spinner" aria-hidden="true" /> Updating…
             </span>
           )}
         </div>
+        <FilterBar options={options} />
 
-        {data && <h2 className="pitch-title">{data.metric.label}: leader in each zone</h2>}
+        {data && (
+          <h2 className="pitch-title">
+            {data.metric.label}: leader in each zone
+            {filterSummary && <span className="pitch-title__filters"> · {filterSummary}</span>}
+          </h2>
+        )}
 
         <StatusMessage status={data ? null : status} error={error} onRetry={retry} />
 
@@ -53,8 +79,8 @@ export default function App() {
               cols={data.grid.cols}
               rows={data.grid.rows}
               unit={data.metric.unit}
-              selectedZoneId={selectedZoneId}
-              onSelectZone={setSelectedZoneId}
+              selectedZoneId={state.selectedZoneId}
+              onSelectZone={actions.selectZone}
               busy={updating}
             />
             <ZoneSpotlight zone={selectedZone} grid={data.grid} metric={data.metric} />
@@ -64,7 +90,7 @@ export default function App() {
 
       <footer className="app-footer">
         <p>
-          Sprint 1 MVP · Built with React and Node.js ·{' '}
+          Built with React and Node.js ·{' '}
           <a href="https://github.com/gxrciafelipe/football-stats">Source on GitHub</a>
         </p>
       </footer>

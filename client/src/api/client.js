@@ -56,8 +56,24 @@ export async function apiGet(path, { signal } = {}) {
   return body;
 }
 
-/** Builds the zones URL from the selected metric and grid size. */
-export function zonesPath({ metric, cols, rows }) {
+/** Query-string names of the filters, as the API expects them. */
+const FILTER_PARAMS = {
+  teamId: 'team',
+  position: 'position',
+  fromRound: 'fromRound',
+  toRound: 'toRound',
+};
+
+/** Query string for a metric, grid size and filters; empty filters are left out. */
+export function zonesQuery({ metric, cols, rows, filters = {} }) {
   const params = new URLSearchParams({ metric, cols: String(cols), rows: String(rows) });
-  return `/api/zones?${params}`;
+  for (const [name, param] of Object.entries(FILTER_PARAMS)) {
+    if (filters[name]) params.set(param, filters[name]);
+  }
+  return params.toString();
+}
+
+/** Builds the zones URL from the selected metric, grid size and filters. */
+export function zonesPath(query) {
+  return `/api/zones?${zonesQuery(query)}`;
 }

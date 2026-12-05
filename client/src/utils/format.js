@@ -29,3 +29,27 @@ export function describeZone(col, row, cols, rows) {
   const lane = LANES[Math.min(Math.floor(((row + 0.5) / rows) * 4), 3)];
   return `${third}, ${lane}`;
 }
+
+/** Plural names for the position filter. */
+export const POSITION_NAMES = {
+  GK: 'Goalkeepers',
+  DEF: 'Defenders',
+  MID: 'Midfielders',
+  FWD: 'Forwards',
+};
+
+/**
+ * Short human summary of the active filters for the pitch title,
+ * e.g. "Flamengo · Defenders · Rounds 2–4". Empty when nothing is filtered.
+ */
+export function describeFilters({ teamId, position, fromRound, toRound }, { teams, rounds }) {
+  const parts = [];
+  if (teamId) parts.push(teams.find((team) => team.id === teamId)?.name ?? teamId);
+  if (position) parts.push(POSITION_NAMES[position] ?? position);
+  if (fromRound || toRound) {
+    const from = fromRound || rounds.min;
+    const to = toRound || rounds.max;
+    parts.push(String(from) === String(to) ? `Round ${from}` : `Rounds ${from}–${to}`);
+  }
+  return parts.join(' · ');
+}

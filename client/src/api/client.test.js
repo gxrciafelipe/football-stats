@@ -87,4 +87,15 @@ describe('zonesPath', () => {
       '/api/zones?metric=shots&cols=6&rows=4',
     );
   });
+
+  it('adds only the filters that are set', () => {
+    expect(
+      zonesPath({
+        metric: 'passes',
+        cols: 6,
+        rows: 4,
+        filters: { teamId: 'bahia', position: '', fromRound: '2', toRound: '' },
+      }),
+    ).toBe('/api/zones?metric=passes&cols=6&rows=4&team=bahia&fromRound=2');
+  });
 });
