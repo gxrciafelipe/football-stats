@@ -59,4 +59,24 @@ describe('Pitch', () => {
     await userEvent.keyboard('{Enter}');
     expect(onSelectZone).toHaveBeenCalledWith(0);
   });
+
+  it('shows badge and count only on fine grids, keeping the name for screen readers', () => {
+    const data = zonesResponse({ cols: 12, rows: 8 });
+    render(
+      <Pitch
+        zones={data.zones}
+        cols={12}
+        rows={8}
+        unit="passes"
+        selectedZoneId={null}
+        onSelectZone={() => {}}
+      />,
+    );
+
+    expect(screen.getAllByRole('button', { name: /^Zone \d+/ })).toHaveLength(96);
+    const zone = screen.getByRole('button', { name: 'Zone 1: Bruno Lima, Flamengo, 100 passes' });
+    expect(zone).not.toHaveTextContent('B. Lima');
+    expect(zone).toHaveTextContent('FLA');
+    expect(zone).toHaveAttribute('title', 'Zone 1: Bruno Lima, Flamengo, 100 passes');
+  });
 });

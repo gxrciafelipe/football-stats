@@ -25,6 +25,7 @@ export default function Pitch({ zones, cols, rows, unit, selectedZoneId, onSelec
               unit={unit}
               selected={zone.zoneId === selectedZoneId}
               onSelect={onSelectZone}
+              compact={cols > 6}
             />
           ))}
         </div>

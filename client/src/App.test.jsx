@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
 import {
@@ -24,7 +24,13 @@ function mockApi({ failZones = false } = {}) {
     if (players) return jsonResponse(zonePlayersResponse({ zoneId: Number(players[1]) }));
     zoneCalls += 1;
     if (failZones && zoneCalls === 1) throw new TypeError('Failed to fetch');
-    return jsonResponse(zonesResponse({ metric: searchParams.get('metric') }));
+    return jsonResponse(
+      zonesResponse({
+        metric: searchParams.get('metric'),
+        cols: Number(searchParams.get('cols')),
+        rows: Number(searchParams.get('rows')),
+      }),
+    );
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -125,6 +131,20 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: /· Rounds 2–3/ })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/zones?metric=passes&cols=6&rows=4&fromRound=2&toRound=3',
+      expect.any(Object),
+    );
+  });
+
+  it('switches to the fine 12 × 8 grid', async () => {
+    const fetchMock = mockApi();
+    render(<App />);
+    expect(await zoneButtons()).toHaveLength(24);
+
+    await userEvent.click(screen.getByRole('radio', { name: '12 × 8' }));
+
+    await waitFor(async () => expect(await zoneButtons()).toHaveLength(96));
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/zones?metric=passes&cols=12&rows=8',
       expect.any(Object),
     );
   });

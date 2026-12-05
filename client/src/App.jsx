@@ -4,16 +4,16 @@ import ZonePanel from './components/ZonePanel.jsx';
 import DemoBanner from './components/DemoBanner.jsx';
 import StatusMessage from './components/StatusMessage.jsx';
 import MetricSelector from './components/MetricSelector.jsx';
+import GridSelector from './components/GridSelector.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import { FilterProvider, useFilters } from './context/FilterContext.jsx';
 import { useZones } from './hooks/useZones.js';
 import { useMetrics } from './hooks/useMetrics.js';
 import { useFilterOptions } from './hooks/useFilterOptions.js';
 import { useZonePlayers } from './hooks/useZonePlayers.js';
+import { useMediaQuery } from './hooks/useMediaQuery.js';
+import { gridById } from './utils/grids.js';
 import { describeFilters } from './utils/format.js';
-
-/** Grid size; configurable grids arrive with FSB-18. */
-const GRID = { cols: 6, rows: 4 };
 
 /** Root component: provides the shared filter state to the whole page. */
 export default function App() {
@@ -32,7 +32,9 @@ function Dashboard() {
   const { state, actions } = useFilters();
   const metrics = useMetrics();
   const options = useFilterOptions();
-  const query = { metric: state.metric, ...GRID, filters: state };
+  const narrow = useMediaQuery('(max-width: 600px)');
+  const { cols, rows } = gridById(state.grid);
+  const query = { metric: state.metric, cols, rows, filters: state };
   const { status, data, error, retry } = useZones(query);
   const players = useZonePlayers(state.selectedZoneId, query);
   const updating = Boolean(data) && status === 'loading';
@@ -56,6 +58,7 @@ function Dashboard() {
 
         <div className="toolbar">
           <MetricSelector metrics={metrics} value={state.metric} onChange={actions.setMetric} />
+          <GridSelector value={state.grid} onChange={actions.setGrid} narrow={narrow} />
           {updating && (
             <span className="updating" role="status">
               <span className="spinner" aria-hidden="true" /> Updating…

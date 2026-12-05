@@ -17,6 +17,14 @@ describe('filterReducer', () => {
     expect(state).toMatchObject({ metric: 'shots', teamId: 'santos', selectedZoneId: 7 });
   });
 
+  it('changes the grid and clears the selected zone', () => {
+    const state = filterReducer(
+      { ...initialFilterState, selectedZoneId: 5 },
+      { type: 'SET_GRID', grid: '12x8' },
+    );
+    expect(state).toMatchObject({ grid: '12x8', selectedZoneId: null });
+  });
+
   it('keeps fromRound <= toRound by moving the other end', () => {
     let state = set(initialFilterState, 'toRound', '2');
     state = set(state, 'fromRound', '4');

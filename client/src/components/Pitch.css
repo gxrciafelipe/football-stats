@@ -133,3 +133,14 @@
     justify-content: center;
   }
 }
+
+/* Fine grids (12 × 8): badge and count only, smaller type */
+.zone--compact {
+  gap: 1px;
+  padding: 1px;
+}
+
+.zone--compact .zone__count {
+  font-size: 0.65rem;
+  padding: 0 4px;
+}
