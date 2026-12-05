@@ -4,7 +4,8 @@ import { describeZone, formatNumber } from '../utils/format.js';
 
 /**
  * Details of the selected zone, under the pitch: who leads it and the top 5 players,
- * each with a bar showing their share of every counted action in the zone.
+ * each with their count, their share of every counted action in the zone, and a bar
+ * scaled to the leader's count.
  * Opens when a zone is clicked (or chosen with Enter); closes with the × button or Esc.
  */
 export default function ZonePanel({ zone, grid, metric, players, onClose }) {
@@ -78,6 +79,9 @@ function ZonePlayers({ players, metric }) {
     return <p className="muted">Nobody recorded {metric.label.toLowerCase()} here.</p>;
   }
 
+  // Bars are drawn relative to the zone leader, so differences between players are visible
+  const topCount = players.data.players[0].count;
+
   return (
     <ol className="ranking" aria-label={`Top players for ${metric.label.toLowerCase()}`}>
       {players.data.players.map((player) => (
@@ -91,7 +95,7 @@ function ZonePlayers({ players, metric }) {
             </span>
           </span>
           <span className="ranking__bar" aria-hidden="true">
-            <span style={{ width: `${player.share}%` }} />
+            <span style={{ width: `${(player.count / topCount) * 100}%` }} />
           </span>
           <span className="ranking__count">
             {formatNumber(player.count)} <span className="muted">({player.share}%)</span>
