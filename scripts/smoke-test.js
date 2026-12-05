@@ -26,6 +26,23 @@ const checks = [
     verify: (res, body) => res.status === 200 && body.zones?.length === 24,
   },
   {
+    name: 'Filters work: team + position + rounds',
+    path: '/api/zones?metric=touches&team=flamengo&position=MID&fromRound=2&toRound=4',
+    verify: (res, body) =>
+      res.status === 200 &&
+      body.zones.filter((zone) => zone.leader).every((zone) => zone.leader.team.id === 'flamengo'),
+  },
+  {
+    name: 'Top 5 players of a zone',
+    path: '/api/zones/9/players?metric=passes',
+    verify: (res, body) => res.status === 200 && body.players?.length === 5,
+  },
+  {
+    name: 'Unknown team is rejected with 400 INVALID_FILTER',
+    path: '/api/zones?metric=passes&team=nowhere-fc',
+    verify: (res, body) => res.status === 400 && body.error?.code === 'INVALID_FILTER',
+  },
+  {
     name: 'Invalid metric is rejected with 400 INVALID_METRIC',
     path: '/api/zones?metric=nope',
     verify: (res, body) => res.status === 400 && body.error?.code === 'INVALID_METRIC',

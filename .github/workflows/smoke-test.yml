@@ -1,7 +1,13 @@
-# Manually triggered check of the live deployment (Actions tab -> Smoke test -> Run workflow).
+# Checks the live deployment end to end: health, zones, filters, top players, error handling
+# and the home page.
+#  - Every 6 hours, as a simple uptime monitor: GitHub emails the repo owner if it fails.
+#  - On demand: Actions tab -> Smoke test -> Run workflow (optionally with another URL).
+# The Deploy check workflow also runs the same script right after each deploy.
 name: Smoke test
 
 on:
+  schedule:
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       url:
@@ -19,4 +25,5 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Check the live app
-        run: node scripts/smoke-test.js "${{ inputs.url }}"
+        # Scheduled runs have no inputs, so fall back to the production URL
+        run: node scripts/smoke-test.js "${{ inputs.url || 'https://football-stats-ghmj.onrender.com' }}"

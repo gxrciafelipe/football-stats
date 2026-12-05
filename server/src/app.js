@@ -9,6 +9,9 @@ import { createDataProvider } from './providers/index.js';
 import { createZoneService } from './services/zoneService.js';
 import { createZonesController } from './controllers/zonesController.js';
 import { createMetaController } from './controllers/metaController.js';
+import { createHealthController } from './controllers/healthController.js';
+import { requestContext } from './middleware/requestContext.js';
+import { logger as defaultLogger } from './logger.js';
 import { config } from './config.js';
 
 /**
@@ -22,18 +25,20 @@ import { config } from './config.js';
  * In production the same app also serves the built React client, so the whole
  * product is one Render web service on one URL (no CORS, one deploy).
  *
- * @param {{ provider?: object, clientDir?: string }} [options]
+ * @param {{ provider?: object, clientDir?: string, logger?: object }} [options]
  */
 export function createApp({
   provider = createDataProvider({ name: config.dataProvider }),
   clientDir = config.clientDist,
+  logger = defaultLogger,
 } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // Render runs the app behind one proxy; needed for correct client IPs
+  app.use(requestContext(logger)); // request id + one log line per request (FSB-20)
   app.use(helmet());
-  app.use(express.json());
+  app.use(express.json({ limit: '10kb' })); // only small error reports are ever posted
 
   // Basic abuse protection: 100 API requests per minute per IP address (NFR-8)
   app.use(
@@ -51,6 +56,7 @@ export function createApp({
 
   const zoneService = createZoneService(provider);
   const controllers = {
+    health: createHealthController(provider),
     zones: createZonesController(zoneService, provider),
     meta: createMetaController(provider),
   };

@@ -498,3 +498,11 @@ a {
     margin: 0 0 12px;
   }
 }
+
+.crash {
+  margin-top: 64px;
+}
+
+.crash h1 {
+  margin-top: 0;
+}
