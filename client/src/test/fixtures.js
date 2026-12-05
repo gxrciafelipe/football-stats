@@ -65,3 +65,44 @@ export const filtersResponse = {
   positions: ['GK', 'DEF', 'MID', 'FWD'],
   rounds: { min: 1, max: 5 },
 };
+
+/** GET /api/zones/:zoneId/players response with three ranked players. */
+export function zonePlayersResponse({ zoneId = 7, cols = 6, rows = 4 } = {}) {
+  return {
+    metric: { id: 'passes', label: 'Completed passes', unit: 'passes' },
+    grid: { cols, rows },
+    filters: {},
+    source: 'seed',
+    demo: true,
+    zone: { zoneId, col: zoneId % cols, row: Math.floor(zoneId / cols), total: 50 },
+    players: [
+      {
+        rank: 1,
+        playerId: 'pal-11',
+        name: 'Alan Costa',
+        position: 'FWD',
+        count: 9,
+        share: 18,
+        team: palmeiras,
+      },
+      {
+        rank: 2,
+        playerId: 'fla-09',
+        name: 'Bruno Lima',
+        position: 'MID',
+        count: 7,
+        share: 14,
+        team: flamengo,
+      },
+      {
+        rank: 3,
+        playerId: 'fla-04',
+        name: 'Caio Dias',
+        position: 'DEF',
+        count: 5,
+        share: 10,
+        team: flamengo,
+      },
+    ],
+  };
+}

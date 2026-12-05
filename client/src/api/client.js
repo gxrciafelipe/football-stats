@@ -77,3 +77,8 @@ export function zonesQuery({ metric, cols, rows, filters = {} }) {
 export function zonesPath(query) {
   return `/api/zones?${zonesQuery(query)}`;
 }
+
+/** URL of one zone's top players, with the same metric, grid and filters as the pitch. */
+export function zonePlayersPath(zoneId, { limit = 5, ...query }) {
+  return `/api/zones/${zoneId}/players?${zonesQuery(query)}&limit=${limit}`;
+}

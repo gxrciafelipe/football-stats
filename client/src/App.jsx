@@ -1,5 +1,6 @@
+import { useCallback } from 'react';
 import Pitch from './components/Pitch.jsx';
-import ZoneSpotlight from './components/ZoneSpotlight.jsx';
+import ZonePanel from './components/ZonePanel.jsx';
 import DemoBanner from './components/DemoBanner.jsx';
 import StatusMessage from './components/StatusMessage.jsx';
 import MetricSelector from './components/MetricSelector.jsx';
@@ -8,6 +9,7 @@ import { FilterProvider, useFilters } from './context/FilterContext.jsx';
 import { useZones } from './hooks/useZones.js';
 import { useMetrics } from './hooks/useMetrics.js';
 import { useFilterOptions } from './hooks/useFilterOptions.js';
+import { useZonePlayers } from './hooks/useZonePlayers.js';
 import { describeFilters } from './utils/format.js';
 
 /** Grid size; configurable grids arrive with FSB-18. */
@@ -30,15 +32,14 @@ function Dashboard() {
   const { state, actions } = useFilters();
   const metrics = useMetrics();
   const options = useFilterOptions();
-  const { status, data, error, retry } = useZones({
-    metric: state.metric,
-    ...GRID,
-    filters: state,
-  });
+  const query = { metric: state.metric, ...GRID, filters: state };
+  const { status, data, error, retry } = useZones(query);
+  const players = useZonePlayers(state.selectedZoneId, query);
   const updating = Boolean(data) && status === 'loading';
 
   const selectedZone = data?.zones.find((zone) => zone.zoneId === state.selectedZoneId) ?? null;
   const filterSummary = describeFilters(state, options);
+  const closePanel = useCallback(() => actions.selectZone(null), [actions]);
 
   return (
     <div className="app">
@@ -83,7 +84,13 @@ function Dashboard() {
               onSelectZone={actions.selectZone}
               busy={updating}
             />
-            <ZoneSpotlight zone={selectedZone} grid={data.grid} metric={data.metric} />
+            <ZonePanel
+              zone={selectedZone}
+              grid={data.grid}
+              metric={data.metric}
+              players={players}
+              onClose={closePanel}
+            />
           </>
         )}
       </main>

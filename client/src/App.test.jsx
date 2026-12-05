@@ -2,7 +2,12 @@ import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
-import { filtersResponse, jsonResponse, zonesResponse } from './test/fixtures.js';
+import {
+  filtersResponse,
+  jsonResponse,
+  zonePlayersResponse,
+  zonesResponse,
+} from './test/fixtures.js';
 import { DEFAULT_METRICS } from './hooks/useMetrics.js';
 
 /**
@@ -15,6 +20,8 @@ function mockApi({ failZones = false } = {}) {
     const { pathname, searchParams } = new URL(url, 'http://localhost');
     if (pathname === '/api/metrics') return jsonResponse({ metrics: DEFAULT_METRICS });
     if (pathname === '/api/filters') return jsonResponse(filtersResponse);
+    const players = pathname.match(/^\/api\/zones\/(\d+)\/players$/);
+    if (players) return jsonResponse(zonePlayersResponse({ zoneId: Number(players[1]) }));
     zoneCalls += 1;
     if (failZones && zoneCalls === 1) throw new TypeError('Failed to fetch');
     return jsonResponse(zonesResponse({ metric: searchParams.get('metric') }));
@@ -40,12 +47,22 @@ describe('App', () => {
     expect(screen.getByRole('note')).toHaveTextContent(/demo data/i);
   });
 
-  it('shows the selected zone in the spotlight', async () => {
-    mockApi();
+  it('opens the top 5 of a clicked zone and closes it with Esc', async () => {
+    const fetchMock = mockApi();
     render(<App />);
 
     await userEvent.click(await screen.findByRole('button', { name: /^Zone 8:/ }));
-    expect(screen.getByText(/leads with/)).toHaveTextContent('Alan Costa (Palmeiras, FWD)');
+
+    expect(await screen.findByRole('list', { name: /top players/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Alan Costa');
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/zones/7/players?metric=passes&cols=6&rows=4&limit=5',
+      expect.any(Object),
+    );
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('list', { name: /top players/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/select a zone/i)).toBeInTheDocument();
   });
 
   it('switches metric without reloading the page', async () => {
